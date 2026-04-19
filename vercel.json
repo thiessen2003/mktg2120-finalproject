@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "routes": [
+    { "src": "/api/start",   "dest": "/api/start.js"   },
+    { "src": "/api/respond", "dest": "/api/respond.js" },
+    { "src": "/api/results", "dest": "/api/results.js" },
+    { "src": "/api/export",  "dest": "/api/export.js"  },
+    { "src": "/(.*)",        "dest": "/public/$1"      }
+  ]
+}

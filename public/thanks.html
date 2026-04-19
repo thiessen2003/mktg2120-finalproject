@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thank You — MKTG 2120 Study</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="thanks-wrap">
+    <div class="thanks-card">
+      <div class="check">✅</div>
+      <h2>Thank you for participating!</h2>
+      <p>Your response has been recorded anonymously.</p>
+
+      <div class="your-pick" id="your-pick" style="display:none">
+        <strong>Your pick:</strong> <span id="chosen-item"></span>
+        <span style="color:var(--muted)"> · position <span id="chosen-pos"></span> in the list</span>
+      </div>
+
+      <div class="debrief-box">
+        <h3>Study Debrief</h3>
+        <p>
+          This experiment studies <strong>position bias</strong> in online travel search —
+          the tendency to prefer listings that appear higher on a results page,
+          regardless of their actual quality or price.
+        </p>
+        <br>
+        <p>
+          You were randomly assigned to one of <strong>five search conditions</strong>:
+          three different hotel orderings (Expedia Picks, Price low→high, Star rating high→low),
+          a car rental search, or a vacation package search.
+          Each group saw the same listings, just in a different order or product category.
+        </p>
+        <br>
+        <p>
+          We're investigating whether position — not just quality or price — drives
+          what travelers choose. This mirrors a real finding we are analyzing in the
+          Expedia clickstream dataset for our class project.
+        </p>
+      </div>
+
+      <p style="margin-top:20px;font-size:.82rem;color:#999">
+        Conducted as part of MKTG 2120 at the University of Pennsylvania.
+        No identifying information was collected. You may close this window.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const item = sessionStorage.getItem('chosen_item');
+    const pos  = sessionStorage.getItem('chosen_position');
+    if (item && pos) {
+      document.getElementById('your-pick').style.display = 'block';
+      document.getElementById('chosen-item').textContent = item;
+      document.getElementById('chosen-pos').textContent  = pos;
+    }
+  </script>
+</body>
+</html>

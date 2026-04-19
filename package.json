@@ -1,0 +1,15 @@
+{
+  "name": "expedia-position-experiment",
+  "version": "2.0.0",
+  "description": "MKTG 2120 position-bias experiment · Vercel + Supabase · 5 conditions",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.103.3"
+  },
+  "devDependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^4.22.1"
+  }
+}

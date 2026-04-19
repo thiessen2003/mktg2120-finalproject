@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Search Results — Expedia Study</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="inner">
+      <a class="logo" href="#">expedia<span>.</span>com</a>
+    </div>
+  </header>
+
+  <div class="search-strip">
+    <div class="inner" id="context-pills">
+      <span class="pill">Loading…</span>
+    </div>
+  </div>
+
+  <div class="page-wrap">
+    <div class="instruction-banner" id="instruction-banner">
+      Loading search results…
+    </div>
+
+    <div class="sort-bar">
+      <span>Sort by:</span>
+      <span class="sort-badge" id="sort-label">…</span>
+      <span id="result-count" style="color:var(--muted);font-size:.82rem"></span>
+    </div>
+
+    <div id="result-list"></div>
+  </div>
+
+  <script>
+    const sessionId = crypto.randomUUID();
+    const startTime = Date.now();
+    let scrollMax   = 0;
+    let submitted   = false;
+    let condition   = null;
+    let productType = null;
+
+    document.addEventListener('scroll', () => {
+      const pct = Math.round(
+        (window.scrollY + window.innerHeight) / document.body.scrollHeight * 100
+      );
+      if (pct > scrollMax) scrollMax = pct;
+    });
+
+    // ── Helpers ────────────────────────────────────────────────
+    function stars(n, total = 5) {
+      return '★'.repeat(n) + '☆'.repeat(total - n);
+    }
+
+    function tag(item) {
+      return item.promo
+        ? `<span class="promo-tag">${item.tag}</span>`
+        : `<span class="feature-tag">${item.tag}</span>`;
+    }
+
+    // ── Card builders ──────────────────────────────────────────
+    function hotelCard(h, pos) {
+      return `
+        <div class="hotel-card" data-item-id="${h.id}" data-position="${pos}">
+          <div class="card-left">
+            <div class="hotel-name">${h.name}</div>
+            <div class="hotel-location">📍 ${h.neighborhood}, Manhattan</div>
+            <div class="stars-row">
+              <span class="stars">${stars(h.stars)}</span>
+              <span class="star-count">${h.stars}.0-star hotel</span>
+            </div>
+            <div class="rating-badge">
+              <span class="rating-score">${h.rating}</span>
+              <span class="rating-text">out of 5 · ${h.reviews.toLocaleString()} reviews</span>
+            </div>
+            <p class="hotel-desc">${h.desc}</p>
+            ${tag(h)}
+          </div>
+          <div class="card-right">
+            <div class="price-block">
+              <div class="price-amount">$${h.price}</div>
+              <div class="price-label">per night</div>
+              <div class="price-total">$${h.price * 2} total · 2 nights</div>
+            </div>
+            <button class="btn-select" onclick="selectItem(${h.id},'${esc(h.name)}',${pos})">
+              Select this hotel
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function carCard(c, pos) {
+      return `
+        <div class="hotel-card" data-item-id="${c.id}" data-position="${pos}">
+          <div class="card-left">
+            <div class="hotel-name">${c.name}</div>
+            <div class="hotel-location">
+              <span class="category-badge">${c.category}</span>
+              ${c.vendor} · ${c.seats} seats
+            </div>
+            <div class="rating-badge" style="margin:6px 0">
+              <span class="rating-score">${c.rating}</span>
+              <span class="rating-text">out of 5 · ${c.reviews.toLocaleString()} reviews</span>
+            </div>
+            <p class="hotel-desc">${c.desc}</p>
+            <span class="feature-tag">${c.features}</span>
+          </div>
+          <div class="card-right">
+            <div class="price-block">
+              <div class="price-amount">$${c.price}</div>
+              <div class="price-label">per day</div>
+              <div class="price-total">$${c.price * 3} total · 3 days</div>
+            </div>
+            <button class="btn-select" onclick="selectItem(${c.id},'${esc(c.name)}',${pos})">
+              Select this car
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function packageCard(p, pos) {
+      return `
+        <div class="hotel-card" data-item-id="${p.id}" data-position="${pos}">
+          <div class="card-left">
+            <div class="hotel-name">${p.name}</div>
+            <div class="hotel-location">✈️ ${p.destination}</div>
+            <div class="stars-row">
+              <span class="stars">${stars(p.stars)}</span>
+              <span class="star-count">${p.stars}-star resort</span>
+            </div>
+            <div class="rating-badge" style="margin:4px 0 6px">
+              <span class="rating-score">${p.rating}</span>
+              <span class="rating-text">out of 5 · ${p.reviews.toLocaleString()} reviews</span>
+            </div>
+            <p class="hotel-desc">${p.desc}</p>
+            <div class="flight-info">🛫 ${p.flight} &nbsp;·&nbsp; 🌙 ${p.nights} nights</div>
+            ${tag(p)}
+          </div>
+          <div class="card-right">
+            <div class="price-block">
+              <div class="price-amount">$${p.price.toLocaleString()}</div>
+              <div class="price-label">per person</div>
+              <div class="price-total">$${(p.price * 2).toLocaleString()} · 2 adults</div>
+            </div>
+            <button class="btn-select" onclick="selectItem(${p.id},'${esc(p.name)}',${pos})">
+              Select this package
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function esc(s) { return s.replace(/'/g, "\\'"); }
+
+    const INSTRUCTIONS = {
+      hotel:   "Imagine you're planning a trip to Manhattan. Below are hotel results matching your search. Click <strong>\"Select this hotel\"</strong> for the one you'd most likely book.",
+      car:     "You need to rent a car at JFK Airport for 3 days. Below are available vehicles. Click <strong>\"Select this car\"</strong> for the one you'd most likely rent.",
+      package: "You're planning a 5-night vacation from New York. Below are available packages. Click <strong>\"Select this package\"</strong> for the one you'd most likely book.",
+    };
+
+    // ── Load from server ───────────────────────────────────────
+    async function loadResults() {
+      try {
+        const res  = await fetch('/api/start');
+        const data = await res.json();
+        condition   = data.condition;
+        productType = data.product_type;
+
+        // Context pills
+        const pillsEl = document.getElementById('context-pills');
+        const ctxParts = data.context.split('·').map(s => s.trim()).filter(Boolean);
+        const icons = { hotel: '🏨', car: '🚗', package: '✈️' };
+        pillsEl.innerHTML = ctxParts
+          .map((p, i) => `<span class="pill">${i === 0 ? (icons[productType] || '📍') + ' ' : ''}${p}</span>`)
+          .join('');
+
+        document.getElementById('instruction-banner').innerHTML =
+          INSTRUCTIONS[productType] ?? INSTRUCTIONS.hotel;
+
+        document.getElementById('sort-label').textContent = data.sort_label;
+        document.getElementById('result-count').textContent =
+          `${data.items.length} results found`;
+
+        const builders = { hotel: hotelCard, car: carCard, package: packageCard };
+        const build = builders[productType] ?? hotelCard;
+
+        document.getElementById('result-list').innerHTML =
+          data.items.map((item, i) => build(item, i + 1)).join('');
+
+      } catch (e) {
+        document.getElementById('result-list').innerHTML =
+          '<p style="color:red;padding:20px">Could not load results. Is the server running?</p>';
+      }
+    }
+
+    // ── Handle selection ───────────────────────────────────────
+    async function selectItem(itemId, itemName, position) {
+      if (submitted) return;
+      submitted = true;
+
+      const timeMs = Date.now() - startTime;
+
+      document.querySelectorAll('.hotel-card').forEach(c => {
+        c.style.opacity = c.dataset.itemId == itemId ? '1' : '0.4';
+      });
+      const btn = document.querySelector(`.hotel-card[data-item-id="${itemId}"] .btn-select`);
+      if (btn) btn.textContent = '✓ Selected';
+
+      sessionStorage.setItem('chosen_item',     itemName);
+      sessionStorage.setItem('chosen_position', position);
+      sessionStorage.setItem('product_type',    productType);
+
+      try {
+        await fetch('/api/respond', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            session_id:      sessionId,
+            condition,
+            position_chosen: position,
+            item_id:         itemId,
+            item_name:       itemName,
+            time_ms:         timeMs,
+            scroll_max_pct:  scrollMax,
+          }),
+        });
+      } catch (_) { /* still redirect even if offline */ }
+
+      setTimeout(() => { window.location.href = 'thanks.html'; }, 600);
+    }
+
+    loadResults();
+  </script>
+</body>
+</html>

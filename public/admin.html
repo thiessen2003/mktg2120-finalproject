@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Experiment Results</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    canvas { max-height: 300px; }
+    .chi-box {
+      background: #fff9e6;
+      border: 1px solid #ffd066;
+      border-radius: 6px;
+      padding: 14px 18px;
+      font-size: .86rem;
+      line-height: 1.6;
+    }
+    .sig  { color: var(--green); font-weight: 700; }
+    .ns   { color: var(--muted); }
+    .focal-highlight { background: #fff3cd !important; }
+    .section-label {
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      margin: 28px 0 10px;
+      border-bottom: 1px solid var(--grey-bd);
+      padding-bottom: 6px;
+    }
+    .cond-chip {
+      display: inline-block;
+      background: var(--blue-light);
+      color: var(--blue-mid);
+      border: 1px solid #c0d8f5;
+      border-radius: 4px;
+      font-size: .78rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="inner">
+      <span class="logo">expedia<span>.</span>com</span>
+      <span style="color:#adf;font-size:.82rem;margin-left:8px">Admin · Results Dashboard</span>
+    </div>
+  </header>
+
+  <div class="admin-wrap">
+    <h1>Experiment Results</h1>
+    <p class="subtitle">Position Bias in Travel Search · MKTG 2120 · Auto-refreshes every 30 s</p>
+
+    <!-- Top stats -->
+    <div class="stat-grid" id="stat-grid">
+      <div class="stat-card"><div class="num" id="total-n">—</div><div class="lbl">Total responses</div></div>
+      <div class="stat-card"><div class="num" id="avg-time">—</div><div class="lbl">Avg. decision time (s)</div></div>
+      <div class="stat-card"><div class="num" id="pos1-pct">—</div><div class="lbl">Chose position 1 (hotels)</div></div>
+      <div class="stat-card"><div class="num" id="focal-pct">—</div><div class="lbl">Chose "The Roosevelt"</div></div>
+    </div>
+
+    <!-- Condition N table -->
+    <div class="section-card">
+      <h2>Responses per condition</h2>
+      <table id="cond-n-table">
+        <thead>
+          <tr>
+            <th>Condition</th><th>Product</th><th>Sort method</th><th>N</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- ═══════ HOTEL SECTION ═══════ -->
+    <div class="section-label">Hotel conditions (1 – 3)</div>
+
+    <div class="section-card">
+      <h2>Position chosen — hotels (conditions 1–3 combined)</h2>
+      <canvas id="pos-chart"></canvas>
+      <p style="font-size:.78rem;color:#aaa;margin-top:8px">
+        Dashed guideline = 12.5% (chance level if all 8 positions equally likely)
+      </p>
+    </div>
+
+    <div class="section-card">
+      <h2>Statistical test: Is position 1 chosen above chance? (hotels)</h2>
+      <div class="chi-box" id="stat-test">Loading…</div>
+    </div>
+
+    <div class="section-card">
+      <h2>Position chosen by hotel condition</h2>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px">
+        Cond 1 = Expedia Picks &nbsp;|&nbsp; Cond 2 = Price ↑ &nbsp;|&nbsp; Cond 3 = Stars ↓
+      </p>
+      <table id="cond-table">
+        <thead>
+          <tr>
+            <th>Condition</th>
+            <th>Pos 1</th><th>Pos 2</th><th>Pos 3</th><th>Pos 4</th>
+            <th>Pos 5</th><th>Pos 6</th><th>Pos 7</th><th>Pos 8</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="section-card">
+      <h2>Focal hotel: "The Roosevelt" chosen rate by condition</h2>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px">
+        The Roosevelt (4★, $219, ⭐4.3) appears at position&nbsp;<strong>1</strong> in Cond.1,
+        position&nbsp;<strong>5</strong> in Cond.2, position&nbsp;<strong>4</strong> in Cond.3.
+        If position bias is real, choice rate should be highest in Cond.1.
+      </p>
+      <table id="focal-table">
+        <thead>
+          <tr>
+            <th>Condition</th><th>Sort method</th>
+            <th>Roosevelt's position</th><th>Chose Roosevelt</th><th>N</th><th>% chose</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="section-card">
+      <h2>Hotels chosen — all hotel conditions</h2>
+      <table id="hotel-table">
+        <thead><tr><th>Hotel</th><th>Times chosen</th><th>Share</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- ═══════ CAR SECTION ═══════ -->
+    <div class="section-label">Car rental (condition 4 — Recommended order)</div>
+
+    <div class="section-card">
+      <h2>Cars chosen (condition 4)</h2>
+      <table id="car-table">
+        <thead><tr><th>Position</th><th>Car</th><th>Times chosen</th><th>Share</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- ═══════ PACKAGE SECTION ═══════ -->
+    <div class="section-label">Vacation packages (condition 5 — Featured order)</div>
+
+    <div class="section-card">
+      <h2>Packages chosen (condition 5)</h2>
+      <table id="pkg-table">
+        <thead><tr><th>Position</th><th>Package</th><th>Times chosen</th><th>Share</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Export -->
+    <div style="margin-top:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <a class="btn-export" href="/api/export" download="experiment_responses.csv">
+        ⬇ Download CSV
+      </a>
+      <span class="refresh-note">
+        Auto-refreshes every 30 s ·
+        <button onclick="loadData()" style="background:none;border:none;color:var(--blue-mid);cursor:pointer;font-size:.82rem">Refresh now</button>
+      </span>
+    </div>
+  </div>
+
+  <script>
+    const COND_META = {
+      1: { label: 'Expedia Picks',    product: 'Hotel' },
+      2: { label: 'Price ↑',          product: 'Hotel' },
+      3: { label: 'Stars ↓',          product: 'Hotel' },
+      4: { label: 'Recommended',      product: 'Car' },
+      5: { label: 'Featured',         product: 'Package' },
+    };
+    const FOCAL_POS = { 1: 1, 2: 5, 3: 4 };
+
+    // Car and Package item lists (position order matches _data.js)
+    const CAR_ORDER = ['VW Jetta','Toyota Camry','Toyota Yaris','Ford Explorer','Chrysler Pacifica','Mercedes C-Class'];
+    const PKG_ORDER = ['Miami Beach Escape','Cancun All-Inclusive','Las Vegas Getaway','London City Break','Orlando Family Fun','Paris Romance'];
+
+    let posChart = null;
+
+    function chiSquareGOF(observed) {
+      const n = observed.reduce((a, b) => a + b, 0);
+      const k = observed.length;
+      const exp = n / k;
+      const chi2 = observed.reduce((s, o) => s + Math.pow(o - exp, 2) / exp, 0);
+      return { chi2, df: k - 1 };
+    }
+
+    function pFromChi2(chi2, df) {
+      const x = chi2 / df;
+      const z = (Math.pow(x, 1/3) - (1 - 2/(9*df))) / Math.sqrt(2/(9*df));
+      return 1 - normCDF(z);
+    }
+
+    function normCDF(z) {
+      const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+      const sign = z < 0 ? -1 : 1;
+      z = Math.abs(z)/Math.sqrt(2);
+      const t = 1/(1+p*z);
+      const y = 1-(((((a5*t+a4)*t+a3)*t+a2)*t+a1)*t)*Math.exp(-z*z);
+      return 0.5*(1+sign*y);
+    }
+
+    function barCell(count, maxCount) {
+      const w = Math.round(count / Math.max(maxCount, 1) * 120);
+      return `<div class="bar-wrap"><div class="bar" style="width:${w}px"></div></div>`;
+    }
+
+    async function loadData() {
+      const data = await fetch('/api/results').then(r => r.json());
+
+      // ── Stat cards ──────────────────────────────────────────
+      document.getElementById('total-n').textContent  = data.total;
+      document.getElementById('avg-time').textContent = data.avgTime?.avg_sec ?? '—';
+
+      const pos1Row = data.byPosition.find(r => r.position_chosen === 1);
+      document.getElementById('pos1-pct').textContent =
+        pos1Row ? pos1Row.pct + '%' : '—';
+
+      const totalFocal = data.focalHotel.reduce((a, r) => a + r.chose_focal, 0);
+      const hotelN = data.condTotals.filter(r => r.condition <= 3).reduce((a, r) => a + r.n, 0);
+      document.getElementById('focal-pct').textContent =
+        hotelN > 0 ? Math.round(totalFocal * 100 / hotelN) + '%' : '—';
+
+      // ── Condition N table ───────────────────────────────────
+      const cnBody = document.querySelector('#cond-n-table tbody');
+      cnBody.innerHTML = data.condTotals.map(r => `
+        <tr>
+          <td><span class="cond-chip">Cond ${r.condition}</span></td>
+          <td>${COND_META[r.condition].product}</td>
+          <td>${COND_META[r.condition].label}</td>
+          <td><strong>${r.n}</strong></td>
+        </tr>`).join('');
+
+      // ── Position chart (hotels only) ────────────────────────
+      const counts = Array.from({length: 8}, (_, i) => {
+        const row = data.byPosition.find(r => r.position_chosen === i + 1);
+        return row ? row.count : 0;
+      });
+      const hotelTotal = counts.reduce((a, b) => a + b, 0);
+
+      if (posChart) posChart.destroy();
+      const ctx = document.getElementById('pos-chart').getContext('2d');
+      posChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: counts.map((_, i) => `Pos ${i+1}`),
+          datasets: [{
+            label: 'Times chosen',
+            data: counts,
+            backgroundColor: counts.map((_, i) => i === 0 ? '#0071c2' : '#a8c8f0'),
+            borderRadius: 4,
+          }],
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const pct = hotelTotal > 0
+                    ? (ctx.raw / hotelTotal * 100).toFixed(1) : 0;
+                  return `${ctx.raw} chosen (${pct}%)`;
+                }
+              }
+            }
+          },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      // ── Chi-square test ─────────────────────────────────────
+      const statEl = document.getElementById('stat-test');
+      if (hotelTotal >= 10) {
+        const { chi2, df } = chiSquareGOF(counts);
+        const p = pFromChi2(chi2, df);
+        const sigClass = p < 0.05 ? 'sig' : 'ns';
+        const sigText  = p < 0.001 ? 'p < 0.001 ***'
+                       : p < 0.01  ? `p ≈ ${p.toFixed(3)} **`
+                       : p < 0.05  ? `p ≈ ${p.toFixed(3)} *`
+                       : `p ≈ ${p.toFixed(3)} (not significant)`;
+        statEl.innerHTML = `
+          <strong>H₀:</strong> Each position (1–8) is equally likely (12.5% each).<br>
+          <strong>H₁:</strong> Position choices are not uniformly distributed.<br><br>
+          χ²(${df}) = <strong>${chi2.toFixed(2)}</strong> &nbsp;|&nbsp;
+          <span class="${sigClass}">${sigText}</span><br><br>
+          ${p < 0.05
+            ? '✅ <span class="sig">Reject H₀.</span> Position choices are significantly non-uniform — evidence of position bias.'
+            : '⚠️ <span class="ns">Cannot reject H₀ yet.</span> Collect more responses.'}`;
+      } else {
+        statEl.textContent = 'Need at least 10 hotel responses to run the test.';
+      }
+
+      // ── Condition × position table (hotels) ────────────────
+      const ctBody = document.querySelector('#cond-table tbody');
+      ctBody.innerHTML = [1,2,3].map(cond => {
+        let cells = `<td><span class="cond-chip">Cond ${cond}</span> ${COND_META[cond].label}</td>`;
+        for (let p = 1; p <= 8; p++) {
+          const row = data.byCondition.find(r => r.condition === cond && r.position_chosen === p);
+          const n = row ? row.count : 0;
+          const highlight = FOCAL_POS[cond] === p ? ' style="background:#fff3cd;font-weight:700"' : '';
+          cells += `<td${highlight}>${n || ''}</td>`;
+        }
+        return `<tr>${cells}</tr>`;
+      }).join('');
+
+      // ── Focal hotel table ───────────────────────────────────
+      const fbody = document.querySelector('#focal-table tbody');
+      fbody.innerHTML = [1,2,3].map(cond => {
+        const row = data.focalHotel.find(r => r.condition === cond);
+        const isHighPos = FOCAL_POS[cond] === 1;
+        return `<tr${isHighPos ? ' class="focal-highlight"' : ''}>
+          <td>Cond ${cond}</td>
+          <td>${COND_META[cond].label}</td>
+          <td><strong>Pos ${FOCAL_POS[cond]}</strong></td>
+          <td>${row ? row.chose_focal : 0}</td>
+          <td>${row ? row.total : 0}</td>
+          <td>${row ? row.pct_focal : 0}%</td>
+        </tr>`;
+      }).join('');
+
+      // ── Hotels chosen ───────────────────────────────────────
+      const hbody = document.querySelector('#hotel-table tbody');
+      const maxH = Math.max(...data.byHotel.map(r => r.count), 1);
+      hbody.innerHTML = data.byHotel.map(r => `
+        <tr>
+          <td>${r.hotel_name}</td>
+          <td>${r.count}</td>
+          <td>${r.pct}%</td>
+          <td>${barCell(r.count, maxH)}</td>
+        </tr>`).join('');
+
+      // ── Car table ───────────────────────────────────────────
+      const cbody = document.querySelector('#car-table tbody');
+      const maxC = Math.max(...data.byCar.map(r => r.count), 1);
+      const carN = data.condTotals.find(r => r.condition === 4)?.n ?? 0;
+      if (data.byCar.length) {
+        // Sort by position (CAR_ORDER index)
+        const carSorted = [...CAR_ORDER].map((name, i) => {
+          const row = data.byCar.find(r => r.item_name === name);
+          return { pos: i+1, name, count: row?.count ?? 0, pct: row?.pct ?? 0 };
+        });
+        cbody.innerHTML = carSorted.map(r => `
+          <tr>
+            <td>Pos ${r.pos}</td>
+            <td>${r.name}</td>
+            <td>${r.count}</td>
+            <td>${r.pct}%</td>
+            <td>${barCell(r.count, maxC)}</td>
+          </tr>`).join('');
+      } else {
+        cbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted)">No car responses yet (need Cond 4 participants)</td></tr>`;
+      }
+
+      // ── Package table ───────────────────────────────────────
+      const pbody = document.querySelector('#pkg-table tbody');
+      const maxP = Math.max(...data.byPackage.map(r => r.count), 1);
+      if (data.byPackage.length) {
+        const pkgSorted = [...PKG_ORDER].map((name, i) => {
+          const row = data.byPackage.find(r => r.item_name === name);
+          return { pos: i+1, name, count: row?.count ?? 0, pct: row?.pct ?? 0 };
+        });
+        pbody.innerHTML = pkgSorted.map(r => `
+          <tr>
+            <td>Pos ${r.pos}</td>
+            <td>${r.name}</td>
+            <td>${r.count}</td>
+            <td>${r.pct}%</td>
+            <td>${barCell(r.count, maxP)}</td>
+          </tr>`).join('');
+      } else {
+        pbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted)">No package responses yet (need Cond 5 participants)</td></tr>`;
+      }
+    }
+
+    loadData();
+    setInterval(loadData, 30000);
+  </script>
+</body>
+</html>
