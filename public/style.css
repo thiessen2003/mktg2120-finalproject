@@ -389,6 +389,26 @@ tr:hover td { background: #fafcff; }
 }
 .instruction-banner strong { display: block; margin-bottom: 4px; font-size: 1rem; }
 
+/* ── Progress bar ────────────────────────────────────────── */
+.progress-track {
+  height: 4px;
+  background: var(--grey-bd);
+  width: 100%;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--blue-mid);
+  transition: width .5s ease;
+  width: 0%;
+}
+
+/* ── Question counter in header ──────────────────────────── */
+.q-counter {
+  color: #adf;
+  font-size: .82rem;
+  margin-left: auto;
+}
+
 /* ── Car / Package extras ───────────────────────────────── */
 .category-badge {
   display: inline-block;

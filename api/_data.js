@@ -21,19 +21,19 @@ const CARS = [
 ];
 
 const PACKAGES = [
-  { id:1, name:'Miami Beach Escape',   destination:'Miami, FL',      price:899,  rating:4.4, reviews:892,  stars:4, flight:'Direct · 3h',   nights:5, promo:false, tag:'Popular choice',  desc:'Sun, sand, and Art Deco charm on iconic South Beach.' },
-  { id:2, name:'Cancun All-Inclusive', destination:'Cancun, Mexico', price:1249, rating:4.7, reviews:634,  stars:5, flight:'Direct · 4h',   nights:5, promo:true,  tag:'🔥 Best seller',  desc:'All meals, drinks, and activities at a 5-star resort.' },
-  { id:3, name:'Las Vegas Getaway',    destination:'Las Vegas, NV',  price:649,  rating:4.2, reviews:1203, stars:4, flight:'Direct · 5h',   nights:5, promo:false, tag:'Great value',     desc:'World-class entertainment, dining, and shows on the Strip.' },
-  { id:4, name:'London City Break',    destination:'London, UK',     price:1589, rating:4.5, reviews:421,  stars:4, flight:'1 stop · 8h',  nights:5, promo:false, tag:'Cultural pick',   desc:'History, theatre, and world-class museums in the British capital.' },
-  { id:5, name:'Orlando Family Fun',   destination:'Orlando, FL',    price:749,  rating:4.0, reviews:987,  stars:3, flight:'Direct · 3h',   nights:5, promo:true,  tag:'🔥 Family deal',  desc:'Theme parks and family memories you will never forget.' },
-  { id:6, name:'Paris Romance',        destination:'Paris, France',  price:1899, rating:4.8, reviews:312,  stars:5, flight:'Direct · 7h',   nights:5, promo:false, tag:'Top rated',       desc:'The City of Light — iconic landmarks and world-class cuisine.' },
+  { id:1, name:'Miami Beach Escape',   destination:'Miami, FL',      price:899,  rating:4.4, reviews:892,  stars:4, flight:'Direct · 3h',  nights:5, promo:false, tag:'Popular choice', desc:'Sun, sand, and Art Deco charm on iconic South Beach.' },
+  { id:2, name:'Cancun All-Inclusive', destination:'Cancun, Mexico', price:1249, rating:4.7, reviews:634,  stars:5, flight:'Direct · 4h',  nights:5, promo:true,  tag:'🔥 Best seller', desc:'All meals, drinks, and activities at a 5-star resort.' },
+  { id:3, name:'Las Vegas Getaway',    destination:'Las Vegas, NV',  price:649,  rating:4.2, reviews:1203, stars:4, flight:'Direct · 5h',  nights:5, promo:false, tag:'Great value',    desc:'World-class entertainment, dining, and shows on the Strip.' },
+  { id:4, name:'London City Break',    destination:'London, UK',     price:1589, rating:4.5, reviews:421,  stars:4, flight:'1 stop · 8h', nights:5, promo:false, tag:'Cultural pick',  desc:'History, theatre, and world-class museums in the British capital.' },
+  { id:5, name:'Orlando Family Fun',   destination:'Orlando, FL',    price:749,  rating:4.0, reviews:987,  stars:3, flight:'Direct · 3h',  nights:5, promo:true,  tag:'🔥 Family deal', desc:'Theme parks and family memories you will never forget.' },
+  { id:6, name:'Paris Romance',        destination:'Paris, France',  price:1899, rating:4.8, reviews:312,  stars:5, flight:'Direct · 7h',  nights:5, promo:false, tag:'Top rated',      desc:'The City of Light — iconic landmarks and world-class cuisine.' },
 ];
 
-// ── Condition definitions ─────────────────────────────────────────────────────
+// ── Questions (within-subjects — every participant sees all 5) ────────────────
 // Focal hotel = The Roosevelt (id 1):
-//   Condition 1 → position 1   (Expedia Picks)
-//   Condition 2 → position 5   (Price ↑: $89,$139,$159,$189,$219,...)
-//   Condition 3 → position 4   (Stars ↓ tiebreak by review: 5★,5★,4.5,4.3,4.2,...)
+//   Q1 (Expedia Picks)     → position 1
+//   Q2 (Price ↑)           → position 5
+//   Q3 (Star rating ↓)     → position 4
 
 const CONDITIONS = {
   1: {
@@ -41,6 +41,7 @@ const CONDITIONS = {
     product_type: 'hotel',
     sort_label:   'Our top picks',
     context:      'Manhattan, New York  ·  Oct 15–17  ·  1 room  ·  2 adults',
+    instruction:  "Imagine you're planning a trip to Manhattan. Here are hotel results from Expedia. <strong>Which would you most likely book?</strong>",
     items: [1,2,3,4,5,6,7,8].map(id => HOTELS.find(h => h.id === id)),
   },
   2: {
@@ -48,6 +49,7 @@ const CONDITIONS = {
     product_type: 'hotel',
     sort_label:   'Price (low to high)',
     context:      'Manhattan, New York  ·  Oct 15–17  ·  1 room  ·  2 adults',
+    instruction:  "Same hotels, now sorted by <strong>price (cheapest first)</strong>. Which would you choose?",
     // $89 $139 $159 $189 $219 $249 $379 $449
     items: [8,6,5,3,1,2,4,7].map(id => HOTELS.find(h => h.id === id)),
   },
@@ -56,7 +58,8 @@ const CONDITIONS = {
     product_type: 'hotel',
     sort_label:   'Star rating (high to low)',
     context:      'Manhattan, New York  ·  Oct 15–17  ·  1 room  ·  2 adults',
-    // 5★:Nomad(4.8),ParkLane(4.7)  4★:Chelsea(4.5),Roosevelt(4.3),Hyatt(4.2)  3★:MidtownWest(4.3),Murray(4.0)  2★:Budget
+    instruction:  "Same hotels, now sorted by <strong>star rating (highest first)</strong>. Which would you choose?",
+    // 5★: Nomad(4.8), ParkLane(4.7) · 4★: Chelsea(4.5), Roosevelt(4.3), Hyatt(4.2) · 3★: MidtownWest(4.3), Murray(4.0) · 2★: Budget
     items: [4,7,3,1,2,6,5,8].map(id => HOTELS.find(h => h.id === id)),
   },
   4: {
@@ -64,7 +67,7 @@ const CONDITIONS = {
     product_type: 'car',
     sort_label:   'Recommended',
     context:      'JFK Airport, New York  ·  Oct 15–17  ·  3 days',
-    // Recommended: Compact, Midsize, Economy, SUV, Minivan, Luxury
+    instruction:  "You need to rent a car at <strong>JFK Airport for 3 days</strong>. Which would you most likely rent?",
     items: [2,3,1,4,5,6].map(id => CARS.find(c => c.id === id)),
   },
   5: {
@@ -72,6 +75,7 @@ const CONDITIONS = {
     product_type: 'package',
     sort_label:   'Featured',
     context:      'Departing New York  ·  Oct 15–20  ·  5 nights  ·  2 adults',
+    instruction:  "Finally, you're planning a <strong>5-night vacation from New York</strong>. Which package would you book?",
     items: [1,2,3,4,5,6].map(id => PACKAGES.find(p => p.id === id)),
   },
 };

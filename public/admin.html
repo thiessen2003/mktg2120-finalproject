@@ -57,6 +57,7 @@
 
     <!-- Top stats -->
     <div class="stat-grid" id="stat-grid">
+      <div class="stat-card"><div class="num" id="total-participants">—</div><div class="lbl">Participants (completed all 5)</div></div>
       <div class="stat-card"><div class="num" id="total-n">—</div><div class="lbl">Total responses</div></div>
       <div class="stat-card"><div class="num" id="avg-time">—</div><div class="lbl">Avg. decision time (s)</div></div>
       <div class="stat-card"><div class="num" id="pos1-pct">—</div><div class="lbl">Chose position 1 (hotels)</div></div>
@@ -217,6 +218,8 @@
       const data = await fetch('/api/results').then(r => r.json());
 
       // ── Stat cards ──────────────────────────────────────────
+      document.getElementById('total-participants').textContent =
+        Math.round(data.total / 5) || 0;
       document.getElementById('total-n').textContent  = data.total;
       document.getElementById('avg-time').textContent = data.avgTime?.avg_sec ?? '—';
 

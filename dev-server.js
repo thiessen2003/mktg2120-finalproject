@@ -21,4 +21,11 @@ Object.entries(handlers).forEach(([name, fn]) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () =>
   console.log(`Dev server → http://localhost:${PORT}`)
-);
+).on('error', e => {
+  if (e.code === 'EADDRINUSE') {
+    const alt = Number(PORT) + 1;
+    app.listen(alt, () =>
+      console.log(`Port ${PORT} in use — dev server → http://localhost:${alt}`)
+    );
+  } else throw e;
+});

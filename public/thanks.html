@@ -11,32 +11,43 @@
     <div class="thanks-card">
       <div class="check">✅</div>
       <h2>Thank you for participating!</h2>
-      <p>Your response has been recorded anonymously.</p>
+      <p>All 5 responses have been recorded anonymously.</p>
 
-      <div class="your-pick" id="your-pick" style="display:none">
-        <strong>Your pick:</strong> <span id="chosen-item"></span>
-        <span style="color:var(--muted)"> · position <span id="chosen-pos"></span> in the list</span>
+      <!-- Summary of all picks -->
+      <div id="summary-box" style="display:none">
+        <h3 style="font-size:.95rem;margin-bottom:10px;color:var(--blue)">Your picks</h3>
+        <table id="summary-table" style="width:100%;font-size:.83rem;border-collapse:collapse">
+          <thead>
+            <tr style="background:var(--grey-bg)">
+              <th style="padding:6px 10px;text-align:left;color:var(--muted);font-weight:600">Q</th>
+              <th style="padding:6px 10px;text-align:left;color:var(--muted);font-weight:600">Category</th>
+              <th style="padding:6px 10px;text-align:left;color:var(--muted);font-weight:600">Sort</th>
+              <th style="padding:6px 10px;text-align:left;color:var(--muted);font-weight:600">You chose</th>
+              <th style="padding:6px 10px;text-align:center;color:var(--muted);font-weight:600">Pos</th>
+            </tr>
+          </thead>
+          <tbody id="summary-body"></tbody>
+        </table>
       </div>
 
       <div class="debrief-box">
         <h3>Study Debrief</h3>
         <p>
           This experiment studies <strong>position bias</strong> in online travel search —
-          the tendency to prefer listings that appear higher on a results page,
+          the tendency to choose listings that appear higher on a results page,
           regardless of their actual quality or price.
         </p>
         <br>
         <p>
-          You were randomly assigned to one of <strong>five search conditions</strong>:
-          three different hotel orderings (Expedia Picks, Price low→high, Star rating high→low),
-          a car rental search, or a vacation package search.
-          Each group saw the same listings, just in a different order or product category.
+          You answered <strong>3 hotel questions</strong> where the same 8 hotels appeared
+          in different orderings: Expedia's recommendation algorithm, price low-to-high,
+          and star rating high-to-low. If position shapes your choices, you may have picked
+          different hotels each time even though the options were identical.
         </p>
         <br>
         <p>
-          We're investigating whether position — not just quality or price — drives
-          what travelers choose. This mirrors a real finding we are analyzing in the
-          Expedia clickstream dataset for our class project.
+          The car rental and package questions test whether position bias extends beyond hotels
+          to other travel product categories.
         </p>
       </div>
 
@@ -48,12 +59,18 @@
   </div>
 
   <script>
-    const item = sessionStorage.getItem('chosen_item');
-    const pos  = sessionStorage.getItem('chosen_position');
-    if (item && pos) {
-      document.getElementById('your-pick').style.display = 'block';
-      document.getElementById('chosen-item').textContent = item;
-      document.getElementById('chosen-pos').textContent  = pos;
+    const answers = JSON.parse(sessionStorage.getItem('answers') || '[]');
+    if (answers.length) {
+      document.getElementById('summary-box').style.display = 'block';
+      const PRODUCT_ICONS = { hotel: '🏨', car: '🚗', package: '✈️' };
+      document.getElementById('summary-body').innerHTML = answers.map(a => `
+        <tr style="border-top:1px solid var(--grey-bd)">
+          <td style="padding:6px 10px">${a.question}</td>
+          <td style="padding:6px 10px">${PRODUCT_ICONS[a.product_type] || ''} ${a.product_type}</td>
+          <td style="padding:6px 10px;color:var(--muted)">${a.sort_label}</td>
+          <td style="padding:6px 10px;font-weight:600">${a.item_name}</td>
+          <td style="padding:6px 10px;text-align:center">#${a.position}</td>
+        </tr>`).join('');
     }
   </script>
 </body>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Search Results — Expedia Study</title>
+  <title>Travel Search Study — Expedia</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -11,19 +11,21 @@
   <header class="site-header">
     <div class="inner">
       <a class="logo" href="#">expedia<span>.</span>com</a>
+      <span class="q-counter" id="q-counter"></span>
     </div>
   </header>
 
+  <!-- Progress bar -->
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
   <div class="search-strip">
-    <div class="inner" id="context-pills">
-      <span class="pill">Loading…</span>
-    </div>
+    <div class="inner" id="context-pills"><span class="pill">Loading…</span></div>
   </div>
 
   <div class="page-wrap">
-    <div class="instruction-banner" id="instruction-banner">
-      Loading search results…
-    </div>
+    <div class="instruction-banner" id="instruction-banner"></div>
 
     <div class="sort-bar">
       <span>Sort by:</span>
@@ -35,12 +37,14 @@
   </div>
 
   <script>
+    const TOTAL_Q   = 5;
     const sessionId = crypto.randomUUID();
-    const startTime = Date.now();
+    let questions   = [];
+    let qIdx        = 0;
+    let startTime   = Date.now();
     let scrollMax   = 0;
-    let submitted   = false;
-    let condition   = null;
-    let productType = null;
+    let answered    = false;
+    let answers     = [];   // { condition, product_type, item_name, position }
 
     document.addEventListener('scroll', () => {
       const pct = Math.round(
@@ -49,18 +53,19 @@
       if (pct > scrollMax) scrollMax = pct;
     });
 
-    // ── Helpers ────────────────────────────────────────────────
-    function stars(n, total = 5) {
-      return '★'.repeat(n) + '☆'.repeat(total - n);
-    }
+    // ── Card builders ──────────────────────────────────────────
+    function esc(s) { return String(s).replace(/'/g, "\\'"); }
 
-    function tag(item) {
+    function tagEl(item) {
       return item.promo
         ? `<span class="promo-tag">${item.tag}</span>`
         : `<span class="feature-tag">${item.tag}</span>`;
     }
 
-    // ── Card builders ──────────────────────────────────────────
+    function starsEl(n, total = 5) {
+      return '★'.repeat(n) + '☆'.repeat(total - n);
+    }
+
     function hotelCard(h, pos) {
       return `
         <div class="hotel-card" data-item-id="${h.id}" data-position="${pos}">
@@ -68,7 +73,7 @@
             <div class="hotel-name">${h.name}</div>
             <div class="hotel-location">📍 ${h.neighborhood}, Manhattan</div>
             <div class="stars-row">
-              <span class="stars">${stars(h.stars)}</span>
+              <span class="stars">${starsEl(h.stars)}</span>
               <span class="star-count">${h.stars}.0-star hotel</span>
             </div>
             <div class="rating-badge">
@@ -76,7 +81,7 @@
               <span class="rating-text">out of 5 · ${h.reviews.toLocaleString()} reviews</span>
             </div>
             <p class="hotel-desc">${h.desc}</p>
-            ${tag(h)}
+            ${tagEl(h)}
           </div>
           <div class="card-right">
             <div class="price-block">
@@ -97,8 +102,7 @@
           <div class="card-left">
             <div class="hotel-name">${c.name}</div>
             <div class="hotel-location">
-              <span class="category-badge">${c.category}</span>
-              ${c.vendor} · ${c.seats} seats
+              <span class="category-badge">${c.category}</span>${c.vendor} · ${c.seats} seats
             </div>
             <div class="rating-badge" style="margin:6px 0">
               <span class="rating-score">${c.rating}</span>
@@ -127,7 +131,7 @@
             <div class="hotel-name">${p.name}</div>
             <div class="hotel-location">✈️ ${p.destination}</div>
             <div class="stars-row">
-              <span class="stars">${stars(p.stars)}</span>
+              <span class="stars">${starsEl(p.stars)}</span>
               <span class="star-count">${p.stars}-star resort</span>
             </div>
             <div class="rating-badge" style="margin:4px 0 6px">
@@ -136,7 +140,7 @@
             </div>
             <p class="hotel-desc">${p.desc}</p>
             <div class="flight-info">🛫 ${p.flight} &nbsp;·&nbsp; 🌙 ${p.nights} nights</div>
-            ${tag(p)}
+            ${tagEl(p)}
           </div>
           <div class="card-right">
             <div class="price-block">
@@ -151,86 +155,116 @@
         </div>`;
     }
 
-    function esc(s) { return s.replace(/'/g, "\\'"); }
+    const BUILDERS = { hotel: hotelCard, car: carCard, package: packageCard };
 
-    const INSTRUCTIONS = {
-      hotel:   "Imagine you're planning a trip to Manhattan. Below are hotel results matching your search. Click <strong>\"Select this hotel\"</strong> for the one you'd most likely book.",
-      car:     "You need to rent a car at JFK Airport for 3 days. Below are available vehicles. Click <strong>\"Select this car\"</strong> for the one you'd most likely rent.",
-      package: "You're planning a 5-night vacation from New York. Below are available packages. Click <strong>\"Select this package\"</strong> for the one you'd most likely book.",
-    };
+    // ── Render question ────────────────────────────────────────
+    function showQuestion(idx) {
+      qIdx     = idx;
+      answered = false;
+      startTime = Date.now();
+      scrollMax = 0;
 
-    // ── Load from server ───────────────────────────────────────
-    async function loadResults() {
-      try {
-        const res  = await fetch('/api/start');
-        const data = await res.json();
-        condition   = data.condition;
-        productType = data.product_type;
+      const q = questions[idx];
+      const num = idx + 1;
 
-        // Context pills
-        const pillsEl = document.getElementById('context-pills');
-        const ctxParts = data.context.split('·').map(s => s.trim()).filter(Boolean);
-        const icons = { hotel: '🏨', car: '🚗', package: '✈️' };
-        pillsEl.innerHTML = ctxParts
-          .map((p, i) => `<span class="pill">${i === 0 ? (icons[productType] || '📍') + ' ' : ''}${p}</span>`)
-          .join('');
+      // Header counter
+      document.getElementById('q-counter').textContent = `Question ${num} of ${TOTAL_Q}`;
 
-        document.getElementById('instruction-banner').innerHTML =
-          INSTRUCTIONS[productType] ?? INSTRUCTIONS.hotel;
+      // Progress bar
+      document.getElementById('progress-fill').style.width =
+        `${Math.round((num - 1) / TOTAL_Q * 100)}%`;
 
-        document.getElementById('sort-label').textContent = data.sort_label;
-        document.getElementById('result-count').textContent =
-          `${data.items.length} results found`;
+      // Context pills
+      const icons = { hotel: '🏨', car: '🚗', package: '✈️' };
+      const icon  = icons[q.product_type] || '📍';
+      document.getElementById('context-pills').innerHTML = q.context
+        .split('·').map((p, i) =>
+          `<span class="pill">${i === 0 ? icon + ' ' : ''}${p.trim()}</span>`
+        ).join('');
 
-        const builders = { hotel: hotelCard, car: carCard, package: packageCard };
-        const build = builders[productType] ?? hotelCard;
+      // Instruction
+      document.getElementById('instruction-banner').innerHTML = q.instruction;
 
-        document.getElementById('result-list').innerHTML =
-          data.items.map((item, i) => build(item, i + 1)).join('');
+      // Sort bar
+      document.getElementById('sort-label').textContent  = q.sort_label;
+      document.getElementById('result-count').textContent =
+        `${q.items.length} results found`;
 
-      } catch (e) {
-        document.getElementById('result-list').innerHTML =
-          '<p style="color:red;padding:20px">Could not load results. Is the server running?</p>';
-      }
+      // Cards
+      const build = BUILDERS[q.product_type] ?? hotelCard;
+      document.getElementById('result-list').innerHTML =
+        q.items.map((item, i) => build(item, i + 1)).join('');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // ── Handle selection ───────────────────────────────────────
     async function selectItem(itemId, itemName, position) {
-      if (submitted) return;
-      submitted = true;
+      if (answered) return;
+      answered = true;
 
+      const q      = questions[qIdx];
       const timeMs = Date.now() - startTime;
 
+      // Highlight selected card
       document.querySelectorAll('.hotel-card').forEach(c => {
-        c.style.opacity = c.dataset.itemId == itemId ? '1' : '0.4';
+        c.style.opacity = c.dataset.itemId == itemId ? '1' : '0.35';
+        c.style.pointerEvents = 'none';
       });
       const btn = document.querySelector(`.hotel-card[data-item-id="${itemId}"] .btn-select`);
       if (btn) btn.textContent = '✓ Selected';
 
-      sessionStorage.setItem('chosen_item',     itemName);
-      sessionStorage.setItem('chosen_position', position);
-      sessionStorage.setItem('product_type',    productType);
+      // Save answer locally
+      answers.push({
+        question:     qIdx + 1,
+        condition:    q.condition,
+        product_type: q.product_type,
+        sort_label:   q.sort_label,
+        item_name:    itemName,
+        position,
+      });
 
-      try {
-        await fetch('/api/respond', {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            session_id:      sessionId,
-            condition,
-            position_chosen: position,
-            item_id:         itemId,
-            item_name:       itemName,
-            time_ms:         timeMs,
-            scroll_max_pct:  scrollMax,
-          }),
-        });
-      } catch (_) { /* still redirect even if offline */ }
+      // Submit to server (fire and forget — don't block UX)
+      fetch('/api/respond', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id:      sessionId,
+          condition:       q.condition,
+          position_chosen: position,
+          item_id:         itemId,
+          item_name:       itemName,
+          time_ms:         timeMs,
+          scroll_max_pct:  scrollMax,
+        }),
+      }).catch(() => {});
 
-      setTimeout(() => { window.location.href = 'thanks.html'; }, 600);
+      // Advance to next question or finish
+      setTimeout(() => {
+        if (qIdx < questions.length - 1) {
+          showQuestion(qIdx + 1);
+        } else {
+          // Fill progress bar to 100%
+          document.getElementById('progress-fill').style.width = '100%';
+          sessionStorage.setItem('answers', JSON.stringify(answers));
+          setTimeout(() => { window.location.href = 'thanks.html'; }, 400);
+        }
+      }, 700);
     }
 
-    loadResults();
+    // ── Init ───────────────────────────────────────────────────
+    async function init() {
+      try {
+        const { questions: qs } = await fetch('/api/start').then(r => r.json());
+        questions = qs;
+        showQuestion(0);
+      } catch (e) {
+        document.getElementById('result-list').innerHTML =
+          '<p style="color:red;padding:20px">Could not load questions. Is the server running?</p>';
+      }
+    }
+
+    init();
   </script>
 </body>
 </html>
